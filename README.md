@@ -12,6 +12,8 @@ A custom indoor chime for a **wired Google Nest doorbell**, built from a Raspber
 |---|---|
 | ![Ring pocket](docs/renders/ring_pocket.png) | ![Back](docs/renders/back.png) |
 
+> Prefer to keep your NuTone KA-10 mechanical chime? See [Option B](#option-b-keep-the-nutone-ka-10-in-a-recessed-box): a recessed box for it with standard wiring and no electronics.
+
 > The speaker, the NeoPixel ring and the boards in the model are **placeholders**. See [Open questions](#open-questions) for the measurements still needed.
 
 ## How the Nest "puck" works, and why that matters
@@ -200,6 +202,53 @@ The model `assert`s if the speaker or the ring doesn't fit. Rebuild the STLs and
 5. Glue the NeoPixel ring into its pocket, LEDs facing the front, and plug in its connector.
 6. Fit the magnets in matching polarity and snap the faceplate on.
 
+## Option B: keep the NuTone KA-10 in a recessed box
+
+If you'd rather keep the original mechanical chime, [`hardware/ka10-enclosure/ka10_box.scad`](hardware/ka10-enclosure/ka10_box.scad) is a recessed wall box for the NuTone KA-10. There are no electronics to build, no new power run, and the wiring is the standard Nest installation.
+
+![KA-10 installed](docs/renders/ka10_installed.png)
+
+| Cover off | Exploded | Section |
+|---|---|---|
+| ![KA-10 inside](docs/renders/ka10_inside.png) | ![KA-10 exploded](docs/renders/ka10_exploded.png) | ![KA-10 section](docs/renders/ka10_section.png) |
+
+### Wiring (standard)
+
+```
+ doorbell transformer ───────────── TRANS ──┐
+                                           puck   (Nest chime connector)
+ doorbell transformer ── Nest ───── FRONT ──┘
+```
+
+- The wires come in through the 14 mm hole in the back plate and land on the KA-10's own `TRANS` and `FRONT` screws. `REAR` stays unused unless you have a second button.
+- The puck stays across `TRANS` and `FRONT`, exactly as it is now, and sits in the box beside the chime.
+- In the Nest app, keep the indoor chime type set to the mechanical chime.
+- Nothing is added to the doorbell loop, so the Nest's power doesn't change.
+
+### The box
+
+With the default sizes it measures:
+
+| | |
+|---|---|
+| Box outside | 200.3 × 149.5 mm, 60.5 mm deep into the wall (fits a 2×4 wall) |
+| Drywall cutout | 207.3 × 156.5 mm |
+| Finishing frame | 244.3 × 193.5 mm |
+
+- **Chime size:** the model uses the Broan-NuTone replacement mechanism's 6.75 × 4.75 × 1.75 in (`chime_w`, `chime_h`, `chime_d`). There's 12 mm of clearance on each side and 5 mm between the chime and the cover.
+- **Mounting:** the 8 mm back plate is solid. Hold the chime in place, mark its own mounting holes, and drill them, then fix it with heat-set threaded inserts or short screws. Pop the cover off and the chime unbolts from the front without disturbing the drywall.
+- **Wall attachment:** two holes in each side wall let you screw the box to an adjacent stud. Away from a stud, glue it to the drywall edge.
+- **Finish (`style`):** `mud` is a thin 22 mm flange that you tape and mud over, so it disappears into the wall. `trim` is a 3 mm chamfered bezel that sits on top of the paint.
+- **Cover (`grille`):** held by four 6×3 mm magnets in the corner posts and 6×2 mm magnets in blind pockets in the cover, so the face stays unbroken. `bars` puts rows of holes directly over the two tone bars so the strike sound gets out. `field` is a centred block of holes; `none` is a plain cover.
+
+| Part | Print | Notes |
+|---|---|---|
+| `box` | back plate down | the 45° collar prints without supports; PETG or ASA |
+| `ring` | flat | glue it to the box collar with CA or epoxy |
+| `cover` | face down | 3 mm; reveal gap of 1 mm per side |
+
+All three STLs are in [`hardware/ka10-enclosure/stl/`](hardware/ka10-enclosure/stl/). `scripts/build.sh` rebuilds them along with the renders. Add `-D 'style="trim"'` to an `openscad` export for the bezel version.
+
 ## Nest app
 
 Leave the doorbell's indoor chime set the way that rang your old mechanical chime; the puck still does the switching. If presses are missed, increase the chime duration in the app or lower `CHIME_MIN_PRESS_MS`.
@@ -215,11 +264,15 @@ Everything in the wall box is Class 2 low voltage. The new transformer's 120 V s
 - [ ] **Box location:** at the old chime, or somewhere else? Somewhere else needs an 18/2 sense run from the old chime's `TRANS` and `FRONT`.
 - [ ] **Puck behaviour with the opto load:** the opto draws much less than a chime coil. Confirm the puck still opens on every press, and that it releases cleanly afterwards.
 - [ ] **Nest model and chime setting:** which wired Nest, and what the app's indoor chime settings are.
+- [ ] **KA-10 depth and mounting holes (Option B):** the model assumes 1.75 in deep (`chime_d`). Measure the real depth and the mounting-hole pattern.
+- [ ] **KA-10 puck placement (Option B):** confirm the puck fits in the 12 mm side clearance beside the chime, or make `side_clear` bigger.
+- [ ] **KA-10 finish (Option B):** `mud` flange or `trim` bezel.
 - [ ] **Attic transformer:** which circuit it taps, its wire gauge and breaker, and whether a permit is needed.
 
 ## Roadmap
 
 - [x] NeoPixel ring behind the faceplate that lights up on a ring
+- [x] Option B: recessed box for the NuTone KA-10
 - [ ] Real speaker and ring dimensions in the model
 - [ ] Test on real hardware
 
