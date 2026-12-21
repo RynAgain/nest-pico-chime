@@ -1,0 +1,7 @@
+settings.toml
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store
+uv.lock

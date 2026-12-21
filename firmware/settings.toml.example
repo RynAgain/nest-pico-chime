@@ -1,0 +1,24 @@
+# Copy to the CIRCUITPY drive as settings.toml. All keys are optional.
+
+# Wi-Fi (Pico W / Pico 2 W). Leave out to run fully offline.
+CIRCUITPY_WIFI_SSID = "your-network"
+CIRCUITPY_WIFI_PASSWORD = "your-password"
+# Lets you edit files over Wi-Fi at http://circuitpython.local (no need to pull the box)
+# CIRCUITPY_WEB_API_PASSWORD = "pick-one"
+
+# A file in /sounds, or "random"
+CHIME_SOUND = "random"
+CHIME_VOLUME = 80               # 0-100
+
+# Quiet hours need Wi-Fi for the clock (NTP). Remove both to disable.
+CHIME_QUIET_START = "22:00"
+CHIME_QUIET_END = "07:00"
+CHIME_QUIET_VOLUME = 25
+CHIME_TZ_OFFSET = -6            # standard-time UTC offset in hours (-6 = Central)
+CHIME_US_DST = 1                # 1 = apply US daylight saving rules
+
+CHIME_COOLDOWN_MS = 4000        # ignore repeat presses for this long
+CHIME_MIN_PRESS_MS = 30         # how long the circuit must be live to count as a press
+
+# POSTed {"event": "doorbell", "sound": "..."} on each ring, e.g. a Home Assistant webhook
+CHIME_WEBHOOK_URL = ""
