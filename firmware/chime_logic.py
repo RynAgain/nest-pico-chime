@@ -74,6 +74,30 @@ def in_quiet_hours(minute_of_day, start, end):
     return minute_of_day >= start or minute_of_day < end
 
 
+def parse_color(text):
+    """'#40A0FF' or '40a0ff' -> (64, 160, 255). Raises ValueError if malformed."""
+    text = str(text).strip().lstrip("#")
+    if len(text) != 6:
+        raise ValueError(f"expected RRGGBB, got '{text}'")
+    return (int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16))
+
+
+def ring_frame(elapsed_ms, count, color, duration_ms, spin_ms=900, tail=0.6, fade_ms=800):
+    """One frame of the ring animation: a comet spinning round the ring, fading out at the end.
+    Returns `count` (r, g, b) tuples; all zeros once duration_ms has passed."""
+    if elapsed_ms >= duration_ms or count <= 0:
+        return [(0, 0, 0)] * max(count, 0)
+    envelope = min(1.0, elapsed_ms / 80, (duration_ms - elapsed_ms) / fade_ms)
+    head = (elapsed_ms % spin_ms) / spin_ms * count
+    tail_px = max(1.0, tail * count)
+    frame = []
+    for i in range(count):
+        behind = (head - i) % count
+        level = envelope * max(0.0, 1.0 - behind / tail_px)
+        frame.append((int(color[0] * level), int(color[1] * level), int(color[2] * level)))
+    return frame
+
+
 def _days_from_civil(year, month, day):
     # Howard Hinnant's algorithm; integer-only so it behaves the same on CircuitPython.
     if month <= 2:
@@ -144,6 +168,11 @@ class Settings:
         self.tz_offset_hours = self._int(getenv, "CHIME_TZ_OFFSET", -6)
         self.us_dst = bool(self._int(getenv, "CHIME_US_DST", 1))
         self.webhook_url = str(getenv("CHIME_WEBHOOK_URL", "") or "")
+        self.led_count = max(0, self._int(getenv, "CHIME_LED_COUNT", 12))
+        self.led_color = self._color(getenv, "CHIME_LED_COLOR", "#40A0FF")
+        self.led_brightness = self._percent(getenv, "CHIME_LED_BRIGHTNESS", 30)
+        self.led_quiet_brightness = self._percent(getenv, "CHIME_LED_QUIET_BRIGHTNESS", 5)
+        self.led_ms = self._int(getenv, "CHIME_LED_MS", 4000)
         self.wifi_ssid = str(getenv("CIRCUITPY_WIFI_SSID", "") or "")
         self.wifi_password = str(getenv("CIRCUITPY_WIFI_PASSWORD", "") or "")
 
@@ -158,6 +187,14 @@ class Settings:
     def _percent(self, getenv, key, default):
         return max(0, min(100, self._int(getenv, key, default))) / 100
 
+    def _color(self, getenv, key, default):
+        value = getenv(key, default)
+        try:
+            return parse_color(value)
+        except (TypeError, ValueError) as err:
+            self.warnings.append(f"{key} ignored: {err}")
+            return parse_color(default)
+
     def _time(self, getenv, key):
         value = getenv(key, "")
         try:
@@ -170,7 +207,11 @@ class Settings:
     def quiet_hours_enabled(self):
         return self.quiet_start is not None and self.quiet_end is not None
 
+    def is_quiet(self, minute_of_day):
+        return in_quiet_hours(minute_of_day, self.quiet_start, self.quiet_end)
+
     def level(self, minute_of_day):
-        if in_quiet_hours(minute_of_day, self.quiet_start, self.quiet_end):
-            return self.quiet_volume
-        return self.volume
+        return self.quiet_volume if self.is_quiet(minute_of_day) else self.volume
+
+    def led_level(self, minute_of_day):
+        return self.led_quiet_brightness if self.is_quiet(minute_of_day) else self.led_brightness

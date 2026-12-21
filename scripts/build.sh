@@ -19,7 +19,8 @@ render() {
   echo "png: $img/$name.png"
 }
 
-render installed  0,0,0,15,15,0,0 -D 'show_wall=true'  -D 'show_faceplate=true'
+render installed  0,0,0,15,15,0,0 -D 'show_wall=true'  -D 'show_faceplate=true' -D 'show_glow=true'
 render internals  0,0,0,22,18,0,0 -D 'show_wall=false' -D 'show_faceplate=false'
 render exploded   0,0,0,20,48,0,0 -D 'show_wall=false' -D 'explode=110' --projection=o
 render back       0,0,0,160,25,0,0 -D 'show_wall=true'  -D 'show_faceplate=true'
+render ring_pocket 0,0,0,160,0,180,0 -D 'show_wall=false' -D 'show_box=false'

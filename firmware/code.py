@@ -13,11 +13,13 @@ import chime_logic as logic
 import digitalio
 import supervisor
 from net import Network
+from ring import RingLight
 
 PIN_SENSE = board.GP15
 PIN_I2S_BCLK = board.GP10
 PIN_I2S_LRC = board.GP11  # RP2040/RP2350 require LRC = BCLK + 1
 PIN_I2S_DIN = board.GP9
+PIN_RING = board.GP16
 SOUND_DIR = "/sounds"
 BOOT_IGNORE_MS = 1500
 
@@ -90,6 +92,7 @@ def main():
     player = Player(mixer)
 
     network = Network(settings)
+    ring = RingLight(PIN_RING, settings)
     detector = logic.PressDetector(min_press_ms=settings.min_press_ms)
     cooldown = logic.Cooldown(settings.cooldown_ms)
     boot = now_ms()
@@ -109,11 +112,13 @@ def main():
                 None if epoch is None else logic.local_minute_of_day(epoch, settings.tz_offset_hours, settings.us_dst)
             )
             player.play(name, settings.level(minute))
+            ring.start(now, settings.led_level(minute))
             last_sound = name
             print("ring:", name, "level", settings.level(minute))
             network.notify(name)
 
         player.service()
+        ring.service(now)
         if not player.busy:
             network.service()
 

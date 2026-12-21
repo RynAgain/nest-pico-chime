@@ -182,6 +182,68 @@ class TestSettings:
         assert settings.level(None) == 0.9
 
 
+class TestColor:
+    @pytest.mark.parametrize(
+        "text,expected", [("#40A0FF", (64, 160, 255)), ("ff0000", (255, 0, 0)), (" #000000 ", (0, 0, 0))]
+    )
+    def test_parse(self, text, expected):
+        assert logic.parse_color(text) == expected
+
+    @pytest.mark.parametrize("text", ["#FFF", "blue", "#GG0000", ""])
+    def test_parse_rejects(self, text):
+        with pytest.raises(ValueError):
+            logic.parse_color(text)
+
+    def test_bad_setting_falls_back_with_warning(self):
+        settings = settings_from({"CHIME_LED_COLOR": "purple"})
+        assert settings.led_color == (64, 160, 255)
+        assert len(settings.warnings) == 1
+
+
+class TestRingFrame:
+    WHITE = (255, 255, 255)
+
+    def test_frame_has_one_entry_per_led(self):
+        assert len(logic.ring_frame(500, 12, self.WHITE, 4000)) == 12
+
+    def test_dark_after_duration(self):
+        assert logic.ring_frame(4000, 12, self.WHITE, 4000) == [(0, 0, 0)] * 12
+
+    def test_head_is_brightest_and_tail_fades(self):
+        frame = logic.ring_frame(1000, 12, self.WHITE, 4000, spin_ms=1200)  # head at 10 of 12
+        reds = [px[0] for px in frame]
+        assert reds.index(max(reds)) == 10
+        assert reds[10] > reds[9] > reds[8]
+        assert reds[11] == 0  # just ahead of the head
+
+    def test_fades_in_and_out(self):
+        peak = max(px[0] for px in logic.ring_frame(1000, 12, self.WHITE, 4000))
+        start = max(px[0] for px in logic.ring_frame(10, 12, self.WHITE, 4000))
+        end = max(px[0] for px in logic.ring_frame(3900, 12, self.WHITE, 4000))
+        assert start < peak and end < peak
+
+    def test_values_stay_in_byte_range(self):
+        for t in range(0, 4000, 37):
+            for px in logic.ring_frame(t, 16, self.WHITE, 4000):
+                assert all(0 <= c <= 255 for c in px)
+
+    def test_no_leds(self):
+        assert logic.ring_frame(100, 0, self.WHITE, 4000) == []
+
+
+def test_led_brightness_follows_quiet_hours():
+    env = {
+        "CHIME_QUIET_START": "22:00",
+        "CHIME_QUIET_END": "07:00",
+        "CHIME_LED_BRIGHTNESS": 40,
+        "CHIME_LED_QUIET_BRIGHTNESS": 4,
+    }
+    settings = settings_from(env)
+    assert settings.led_level(23 * 60) == 0.04
+    assert settings.led_level(12 * 60) == 0.4
+    assert settings.led_level(None) == 0.4
+
+
 @pytest.mark.parametrize("path", sorted((ROOT / "firmware" / "sounds").glob("*.wav")), ids=lambda p: p.name)
 def test_bundled_sounds_match_mixer_format(path):
     with wave.open(str(path)) as wav:

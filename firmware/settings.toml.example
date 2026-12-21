@@ -20,5 +20,12 @@ CHIME_US_DST = 1                # 1 = apply US daylight saving rules
 CHIME_COOLDOWN_MS = 4000        # ignore repeat presses for this long
 CHIME_MIN_PRESS_MS = 30         # how long the circuit must be live to count as a press
 
+# NeoPixel ring behind the faceplate (needs the neopixel library). 0 LEDs = off.
+CHIME_LED_COUNT = 12
+CHIME_LED_COLOR = "#40A0FF"
+CHIME_LED_BRIGHTNESS = 30       # 0-100; 100 at full white can pull ~60 mA per LED
+CHIME_LED_QUIET_BRIGHTNESS = 5  # during quiet hours
+CHIME_LED_MS = 4000             # how long it animates after each ring
+
 # POSTed {"event": "doorbell", "sound": "..."} on each ring, e.g. a Home Assistant webhook
 CHIME_WEBHOOK_URL = ""

@@ -5,6 +5,7 @@
 /* [Part] */
 part = "assembly"; // [assembly, box, baffle, faceplate, ear, cutout_template]
 show_faceplate = true;
+show_box = true;
 show_wall = true;
 show_parts = true;
 explode = 0; // [0:100]
@@ -41,6 +42,14 @@ vent_pitch = 6;
 magnet_d = 6.2;         // 6 x 3 mm neodymium discs
 magnet_h = 3.2;
 
+/* [NeoPixel ring: placeholder, measure yours] */
+ring_od = 37;           // outer diameter of the ring PCB
+ring_id = 23;           // inner diameter of the ring PCB
+ring_t = 3.5;           // PCB plus LEDs
+ring_skin = 0.8;        // faceplate left in front of the LEDs; light glows through it (print in white)
+ring_clearance = 0.4;
+show_glow = false;      // preview the ring lit
+
 /* [Swing ears: M3 x 50 screws] */
 ear_channel_d = 6.5;
 ear_w = 6;
@@ -73,6 +82,8 @@ ear_y0 = ear_screw_y - ear_w / 2 - 0.5;
 ear_channel_len = ear_len + 2;
 corner_post = 9;
 magnet_inset = (flange - wall) / 2;
+ring_c = [bay_c[0], wall + inner_h - 6 - ring_od / 2];
+vent_top = ring_c[1] - ring_od / 2 - 5;
 cutout_w = body_w + cutout_clearance;
 cutout_h = body_h + cutout_clearance;
 
@@ -95,6 +106,9 @@ assert(baffle_front_z - spk_depth > floor_z + 2, "Speaker is deeper than the box
 assert(chamber_w - 2 * ledge_w > spk_basket_d + 2, "Baffle ledge blocks the speaker basket: raise chamber_margin");
 assert(chamber_margin + wall > ear_channel_d + 1, "Ear channel hits the speaker frame: raise chamber_margin");
 assert(baffle_z - ledge_w > floor_z + 5, "Box too shallow for the baffle seat");
+assert(ring_od + 4 <= bay_w, "NeoPixel ring is wider than the electronics bay: raise bay_w");
+assert(vent_top - (wall + 14) >= 2 * vent_pitch, "No room for vents under the ring: raise min_inner_h");
+assert(ring_skin < face_t - 1, "ring_skin leaves no pocket for the ring");
 
 module rplate(w, h, t, r) {
     linear_extrude(t) offset(r) offset(-r) square([w, h]);
@@ -210,13 +224,18 @@ module faceplate() {
             translate([1, 1, 0]) rplate(outer_w - 2, outer_h - 2, face_t, corner_r - 1);
         }
         translate([spk_c[0] + flange, spk_c[1] + flange, -1]) linear_extrude(face_t + 2) hex_grille(grille_d);
-        for (y = [wall + 14:vent_pitch:wall + inner_h - 14])
+        for (y = [wall + 14:vent_pitch:vent_top])
             translate([bay_c[0] + flange - slot_len / 2, y + flange, -1]) linear_extrude(face_t + 2)
                 hull() {
                     circle(d = vent_w, $fn = 16);
                     translate([slot_len, 0]) circle(d = vent_w, $fn = 16);
                 }
         for (p = magnet_spots()) translate([p[0] + flange, p[1] + flange, -1]) cylinder(d = magnet_d, h = magnet_h + 1);
+        // ring pocket from the back, leaving a thin skin the LEDs shine through
+        translate([ring_c[0] + flange, ring_c[1] + flange, -1]) difference() {
+            cylinder(d = ring_od + ring_clearance, h = face_t - ring_skin + 1);
+            translate([0, 0, -1]) cylinder(d = ring_id - ring_clearance, h = face_t + 2);
+        }
         // finger notch on the back of the bottom edge for prying it off
         translate([outer_w / 2 - 12, -1, -1]) cube([24, 3, 2.2]);
     }
@@ -261,6 +280,28 @@ module board_dummies() {
     color("silver") translate([bay_x + pico[2][0] + 7, wall + pico[2][1] - 1, floor_z + standoff_h + 1.2]) cube([7.5, 5, 2.6]);
 }
 
+module ring_dummy() {
+    translate([ring_c[0], ring_c[1], flange_t + explode - (ring_t - (face_t - ring_skin))]) {
+        color("#1f1f1f") difference() {
+            cylinder(d = ring_od, h = 1.6);
+            translate([0, 0, -1]) cylinder(d = ring_id, h = 4);
+        }
+        n = 12;
+        r = (ring_od + ring_id) / 4;
+        for (i = [0:n - 1]) rotate([0, 0, i * 360 / n]) translate([r - 2.5, -2.5, 1.6]) color("#f5f5f5") cube([5, 5, ring_t - 1.6]);
+    }
+}
+
+module glow() {
+    r_mid = (ring_od + ring_id) / 4;
+    translate([ring_c[0], ring_c[1], flange_t + explode + face_t + 0.05])
+        for (i = [0:11]) rotate([0, 0, -i * 30])
+            color([0.25, 0.63, 1, max(0.15, 1 - i / 7)]) linear_extrude(0.2) intersection() {
+                difference() { circle(d = ring_od - 1); circle(d = ring_id + 1); }
+                polygon([[0, 0], [ring_od, 0], [ring_od * cos(30), ring_od * sin(30)]]);
+            }
+}
+
 module drywall() {
     color("#f2efe8", 0.35) difference() {
         translate([-60, -60, -drywall_t]) cube([body_w + 120, body_h + 120, drywall_t]);
@@ -277,14 +318,16 @@ module ears_clamped() {
 }
 
 module assembly() {
-    color("#e8e8e8") box();
-    if (show_parts) {
+    if (show_box) color("#e8e8e8") box();
+    if (show_parts && show_box) {
         color("#bdbdbd") translate([chamber_x, wall, baffle_z + explode * 0.5]) baffle();
         translate([0, 0, explode * 0.5]) speaker_dummy();
         board_dummies();
         ears_clamped();
     }
+    if (show_parts) ring_dummy();
     if (show_faceplate) color("#fafafa") translate([-flange, -flange, flange_t + explode]) faceplate();
+    if (show_faceplate && show_glow) glow();
     if (show_wall) drywall();
 }
 
