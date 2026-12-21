@@ -8,6 +8,10 @@ A custom indoor chime for a **wired Google Nest doorbell**, built from a Raspber
 |---|---|
 | ![Internals](docs/renders/internals.png) | ![Exploded](docs/renders/exploded.png) |
 
+| From behind the wall |
+|---|
+| ![Back](docs/renders/back.png) |
+
 > The speaker and the boards in the model are **placeholders**. Measure your speaker and set the values at the top of [`chime_box.scad`](hardware/enclosure/chime_box.scad) before printing (see [Enclosure](#enclosure)).
 
 ## How the Nest "puck" works, and why that matters
@@ -168,6 +172,12 @@ Leave the doorbell's indoor chime set the way that rang your old mechanical chim
 ## Safety
 
 Everything in the box is Class 2 low voltage. The transformer's 120 V side is not, and it stays in its own listed electrical box. Turn off the breaker before working at the transformer.
+
+## Roadmap
+
+- [ ] Small circular NeoPixel ring behind the faceplate that lights up on a ring
+- [ ] Real speaker dimensions in the model (current values are placeholders)
+- [ ] Test on real hardware
 
 ## License
 
